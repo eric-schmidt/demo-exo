@@ -2,12 +2,17 @@ import {
   type Components,
   type Config,
   type ResolveToken,
-  // defineComponent,
+  defineComponent,
   // type Templates,
 } from "@contentful/experiences-react";
 
 import { Card } from "@/components/Card";
 import { Duplex } from "@/components/Duplex";
+import {
+  ExperienceRenderer,
+  type ExperienceRendererProps,
+  resolveExperiencePath,
+} from "@/components/ExperienceRenderer";
 import { Grid } from "@/components/Grid";
 import { Hero } from "@/components/Hero";
 
@@ -64,7 +69,21 @@ export const createResolveToken =
 
 export const createExperienceConfig = (
   knownVars: Set<string> | null,
-): Config => ({ components, resolveToken: createResolveToken(knownVars) });
+): Config => {
+  // `experienceRenderer` resolves and renders its nested Experience with this
+  // same config, so it's registered here rather than in `components`.
+  const config: Config = {
+    components: {
+      ...components,
+      experienceRenderer: defineComponent<ExperienceRendererProps>({
+        component: (props) => <ExperienceRenderer {...props} config={config} />,
+        resolveData: (ctx) => resolveExperiencePath(ctx, config),
+      }),
+    },
+    resolveToken: createResolveToken(knownVars),
+  };
+  return config;
+};
 
 /**
  * Unchecked: the browser can't read globals.css, so live preview updates
