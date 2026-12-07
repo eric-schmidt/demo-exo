@@ -75,8 +75,8 @@ export const getDestinationPaths = async (): Promise<SitemapPathItem[]> => {
  * looks the path up in the published sitemap and fetches that Experience by id
  * from the preview host. The path itself is therefore always the published
  * one: a node that has never been published can't be previewed by path, only
- * from its canvas through `/preview`. Paths the sitemap doesn't list (redirects included)
- * fall through to delivery resolution.
+ * by id at `/experiences/[id]` or from its canvas. Paths the sitemap doesn't
+ * list (redirects included) fall through to delivery resolution.
  */
 export const getExperienceByPath = async ({
   path,

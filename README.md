@@ -28,7 +28,7 @@ Open [http://localhost:3000](http://localhost:3000). `/` is a placeholder — th
 Two routes into the renderer:
 
 - **`/[...slug]`** — the public route. Resolves the URL path through an ExO **Destination** with [`getExperienceByPath`](./src/lib/client.ts): an Experience node renders, a redirect node becomes a Next `redirect()` (307), and a path no node claims 404s. `/` stays the placeholder in `app/page.tsx`, so a Destination's root node isn't routed yet.
-- **`/preview`** — the ExO canvas's live preview. Renders a Preview Session, which is the canvas's current, unsaved state, for an experience, fragment, component, or template alike. Reached only through `/api/draft`; see [Draft Mode and preview](#draft-mode-and-preview).
+- **`/experiences/[id]`** — one entity by sys id. With `preview_session_id` (the ExO canvas, through `/api/draft`) it renders the Preview Session, the canvas's current unsaved state, for an experience, fragment, component, or template alike, and keeps it live. Without one it renders the Experience by id, saved draft in Draft Mode. See [Draft Mode and preview](#draft-mode-and-preview).
 
 `generateStaticParams` on `/[...slug]` walks the Destination's sitemap, and
 `next build` prerenders every Experience node — the route reports as `● (SSG)`. A
@@ -49,9 +49,9 @@ yet, and the SDK throws `DestinationPreviewNotSupportedError` rather than send a
 preview token to it. In Draft Mode, `/[...slug]` finds the path in the *published*
 sitemap and fetches that Experience by id from the preview host — draft content,
 published routing. A node that has never been published can't be previewed by
-path; preview it from its canvas instead, which goes through `/preview`. See
+path; preview it at `/experiences/[id]` or from its canvas instead. See
 [ADR 0003](./docs/adr/0003-route-public-paths-through-an-exo-destination.md) and
-[ADR 0004](./docs/adr/0004-preview-through-exo-preview-sessions.md).
+[ADR 0006](./docs/adr/0006-preview-sessions-through-experiences-by-id.md).
 
 [dma]: https://www.contentful.com/developers/docs/references/destinations-management-api/overview/
 
@@ -69,19 +69,22 @@ In **Settings → Content preview**, create a preview platform for **All Experie
 entities** with one URL:
 
 ```text
-https://<your-host>/api/draft?secret=<CONTENTFUL_PREVIEW_SECRET>
+https://<your-host>/api/draft?secret=<CONTENTFUL_PREVIEW_SECRET>&id={entity.sys.id}
 ```
 
 The canvas creates a Preview Session and appends `preview_session_id`.
-[`/api/draft`](./src/app/api/draft/route.ts) validates the secret, requires the
-session id, enables Draft Mode, and redirects to `/preview`, forwarding the id.
-`{entity.sys.*}` tokens on the URL are harmless but unused: the session decides
-what renders.
+[`/api/draft`](./src/app/api/draft/route.ts) validates the secret, requires `id`,
+enables Draft Mode, and redirects to `/experiences/:id`, forwarding the session
+id when there is one.
 
-[`/preview`](./src/app/preview/page.tsx) 404s without Draft Mode. It fetches the
-session server-side with `fetchPreviewSession`, then
-[`Preview`](./src/app/preview/Preview.tsx) subscribes with `useLivePreview`, so
-edits show before the editor saves. `useLivePreview` also posts the live/static
+[`/experiences/[id]`](./src/app/experiences/[id]/page.tsx) renders the session
+when it gets one, and 404s if Draft Mode is off. The session decides what
+renders, so the id only names the URL. It fetches the session server-side with
+`fetchPreviewSession`, then
+[`LivePreviewExperience`](./src/components/LivePreviewExperience.tsx) subscribes
+with `useLivePreview`, so edits show before the editor saves. This is the same
+shape as the upstream
+[`contentful/experiences` Next.js example](https://github.com/contentful/experiences/tree/main/examples/nextjs). `useLivePreview` also posts the live/static
 status the canvas waits for; without it, the canvas reloads the iframe after each
 save. The subscription runs in the browser, so the preview token goes there too.
 
@@ -93,10 +96,10 @@ that warning.
 
 One step is load-bearing and easy to lose: Next sets its `__prerender_bypass`
 cookie `SameSite=Lax`, which the browser drops when the app loads inside ExO's
-cross-site preview iframe — Draft Mode then silently never turns on and `/preview`
-404s. The handler re-sets the same cookie value with
+cross-site preview iframe — Draft Mode then silently never turns on and a session
+preview 404s. The handler re-sets the same cookie value with
 `SameSite=None; Secure`. See
-[ADR 0004](./docs/adr/0004-preview-through-exo-preview-sessions.md).
+[ADR 0006](./docs/adr/0006-preview-sessions-through-experiences-by-id.md).
 
 > **TODO:** When the Destinations Delivery API ships a preview host, drop the
 > sitemap bridge in `getExperienceByPath` and pass `preview` straight through.

@@ -13,8 +13,12 @@ import { experienceConfig } from "@/lib/experience-config";
  * Subscribes to the Preview Session and re-renders on each canvas edit.
  * `useLivePreview` also posts the live/static status the canvas waits for;
  * without it, the canvas falls back to reloading this iframe after each save.
+ *
+ * Mirrors `components/LivePreviewExperience.tsx` in the upstream
+ * `contentful/experiences` Next.js example. It imports the client-safe config
+ * because each update resolves in the browser. See docs/adr/0006-*.md.
  */
-export function Preview({
+export function LivePreviewExperience({
   initialPlan,
   previewSessionOptions,
 }: {
