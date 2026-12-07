@@ -31,7 +31,9 @@ export async function GET(request: Request) {
   // Next.js sets __prerender_bypass with SameSite=Lax by default, which the
   // browser drops when the app is loaded in a cross-site iframe (the ExO
   // preview pane). Re-set the same value with SameSite=None; Secure so it
-  // flows in the iframe. Without it a session preview 404s inside the canvas.
+  // flows in the iframe, and Partitioned (CHIPS) so browsers that block
+  // unpartitioned third-party cookies still keep it. Without it a session
+  // preview 404s inside the canvas.
   // https://www.contentful.com/developers/docs/tutorials/preview/live-preview/#my-page-has-an-authorization-cookie-for-logging-in
   const store = await cookies();
   const bypass = store.get("__prerender_bypass")!;
@@ -39,6 +41,7 @@ export async function GET(request: Request) {
     httpOnly: true,
     secure: true,
     sameSite: "none",
+    partitioned: true,
     path: "/",
   });
 

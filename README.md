@@ -98,7 +98,8 @@ One step is load-bearing and easy to lose: Next sets its `__prerender_bypass`
 cookie `SameSite=Lax`, which the browser drops when the app loads inside ExO's
 cross-site preview iframe — Draft Mode then silently never turns on and a session
 preview 404s. The handler re-sets the same cookie value with
-`SameSite=None; Secure`. See
+`SameSite=None; Secure; Partitioned` — `Partitioned` keeps it in browsers that
+block unpartitioned third-party cookies. See
 [ADR 0006](./docs/adr/0006-preview-sessions-through-experiences-by-id.md).
 
 > **TODO:** When the Destinations Delivery API ships a preview host, drop the
